@@ -4,13 +4,18 @@
 //! cargo bench -q -p examples --bench hash --features hash
 //! ```
 
-use digest::Digest;
 use divan::AllocProfiler;
+use sha2::Digest;
 
 #[global_allocator]
 static ALLOC: AllocProfiler = AllocProfiler::system();
 
 fn main() {
+    #[cfg(test)]
+    {
+        assert_eq!(XxHash32::hash(b"abc"), 0x32d1_53ff);
+        assert_eq!(XxHash64::hash(b"abc"), 0x44bc_2cf5_ad77_0999);
+    }
     divan::main();
 }
 
@@ -21,6 +26,8 @@ struct Sha2_256;
 struct Sha2_512;
 struct Sha3_256;
 struct Sha3_512;
+struct XxHash32;
+struct XxHash64;
 
 /// [`Hasher::write`] + [`Hasher::finish`].
 #[divan::bench(
@@ -38,8 +45,8 @@ struct Sha3_512;
         Sha3_256,
         Sha3_512,
         std::collections::hash_map::DefaultHasher,
-        twox_hash::XxHash32,
-        twox_hash::XxHash64,
+        XxHash32,
+        XxHash64,
         wyhash::WyHash,
     ],
     args = [0, 8, 64, 1024, 1024 * 1024],
@@ -76,6 +83,26 @@ impl<H: std::hash::Hasher + Default> Hasher for H {
     }
 }
 
+impl Hasher for XxHash32 {
+    type Hash = u64;
+
+    fn hash(bytes: &[u8]) -> Self::Hash {
+        let mut hasher = xxhash_rust::xxh32::Xxh32::new(0);
+        hasher.update(bytes);
+        u64::from(hasher.digest())
+    }
+}
+
+impl Hasher for XxHash64 {
+    type Hash = u64;
+
+    fn hash(bytes: &[u8]) -> Self::Hash {
+        let mut hasher = xxhash_rust::xxh64::Xxh64::new(0);
+        hasher.update(bytes);
+        hasher.digest()
+    }
+}
+
 impl Hasher for Blake3 {
     type Hash = [u8; 32];
 
@@ -98,7 +125,7 @@ impl Hasher for Sha1 {
     type Hash = [u8; 20];
 
     fn hash(bytes: &[u8]) -> Self::Hash {
-        sha1::Sha1::new_with_prefix(bytes).finalize().into()
+        sha1::Sha1::digest(bytes).into()
     }
 }
 
@@ -106,7 +133,7 @@ impl Hasher for Sha2_256 {
     type Hash = [u8; 32];
 
     fn hash(bytes: &[u8]) -> Self::Hash {
-        sha2::Sha256::new_with_prefix(bytes).finalize().into()
+        sha2::Sha256::digest(bytes).into()
     }
 }
 
@@ -114,7 +141,7 @@ impl Hasher for Sha2_512 {
     type Hash = [u8; 64];
 
     fn hash(bytes: &[u8]) -> Self::Hash {
-        sha2::Sha512::new_with_prefix(bytes).finalize().into()
+        sha2::Sha512::digest(bytes).into()
     }
 }
 
@@ -122,7 +149,7 @@ impl Hasher for Sha3_256 {
     type Hash = [u8; 32];
 
     fn hash(bytes: &[u8]) -> Self::Hash {
-        sha3::Sha3_256::new_with_prefix(bytes).finalize().into()
+        sha3::Sha3_256::digest(bytes).into()
     }
 }
 
@@ -130,6 +157,6 @@ impl Hasher for Sha3_512 {
     type Hash = [u8; 64];
 
     fn hash(bytes: &[u8]) -> Self::Hash {
-        sha3::Sha3_512::new_with_prefix(bytes).finalize().into()
+        sha3::Sha3_512::digest(bytes).into()
     }
 }

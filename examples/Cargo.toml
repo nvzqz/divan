@@ -5,23 +5,24 @@ edition = "2021"
 authors = ["Nikolai Vazquez"]
 license = "MIT OR Apache-2.0"
 description = "Examples for Divan, a comfy benchmarking framework."
-readme = "../README.md"
+readme = "README.md"
 publish = false
 
 [dependencies]
 divan = { workspace = true }
 fastrand = "2"
-image = { version = "0.24", optional = true }
-libc = "0.2.147"
+# Newer image releases require Rust 1.85 or later.
+image = { version = "=0.25.6", default-features = false, optional = true }
+libc = { workspace = true }
 rayon = "1"
 
 # Search
 ordsearch = "0.2.5"
-wyhash = "0.5"
+wyhash = "0.6"
 
 # Hash
-blake3 = { version = "1.4", optional = true, features = ["rayon"] }
-digest = { version = "*", optional = true }
+# BLAKE3 1.8.3 and later pull in constant_time_eq 0.4, which requires Rust 1.85.
+blake3 = { version = "=1.8.2", optional = true, features = ["rayon"] }
 fnv = { version = "1", optional = true }
 highway = { version = "1.1", optional = true }
 metrohash = { version = "1", optional = true }
@@ -29,13 +30,10 @@ seahash = { version = "4.1", optional = true }
 sha1 = { version = "0.10", optional = true }
 sha2 = { version = "0.10", optional = true }
 sha3 = { version = "0.10", optional = true }
-twox-hash = { version = "1.6", optional = true }
-
-[target.'cfg(unix)'.dependencies]
-libc = { workspace = true }
+xxhash-rust = { version = "0.8", optional = true, features = ["xxh32", "xxh64"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-mach2 = "0.4"
+mach2 = "0.5"
 
 [target.'cfg(any(windows, target_os = "linux", target_os = "android"))'.dependencies]
 winapi = { version = "0.3.9", features = ["processthreadsapi"] }
@@ -43,7 +41,6 @@ winapi = { version = "0.3.9", features = ["processthreadsapi"] }
 [features]
 hash = [
     "blake3",
-    "digest",
     "fnv",
     "highway",
     "metrohash",
@@ -51,7 +48,7 @@ hash = [
     "sha1",
     "sha2",
     "sha3",
-    "twox-hash",
+    "xxhash-rust",
 ]
 
 [[bench]]
