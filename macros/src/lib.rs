@@ -173,7 +173,7 @@ pub fn bench(options: TokenStream, item: TokenStream) -> TokenStream {
     // currently only support one runtime argument.
     let last_arg_type = if options.args_expr.is_some() {
         fn_args.last().map(|arg| match arg {
-            FnArg::Receiver(arg) => &*arg.ty,
+            FnArg::Receiver(_) => unimplemented!(),
             FnArg::Typed(arg) => &*arg.ty,
         })
     } else {

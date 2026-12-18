@@ -190,11 +190,9 @@ impl AttrOptions {
                         Ok(value) => value.parse()?,
 
                         // If the option is missing `=`, use a `true` literal.
-                        Err(_) => Expr::Lit(syn::ExprLit {
-                            lit: syn::LitBool::new(true, meta.path.span())
-                                .into(),
-                            attrs: Vec::new(),
-                        }),
+                        Err(_) => {
+                            syn::parse_quote_spanned!(meta.path.span() => true)
+                        }
                     };
 
                     bench_options.push((ident.clone(), value));
